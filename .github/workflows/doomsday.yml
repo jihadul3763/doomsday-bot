@@ -1,0 +1,34 @@
+name: Doomsday ticket check
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 minutes (GitHub sometimes runs it a few minutes late)
+  workflow_dispatch:         # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write            # to save bot_state.json back to the repo
+
+concurrency:
+  group: doomsday
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Star Cineplex
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          STATE_FILE: bot_state.json
+        run: python doomsday_bot.py --once
+      - name: Save state
+        run: |
+          git config user.name "doomsday-bot"
+          git config user.email "doomsday-bot@users.noreply.github.com"
+          git add bot_state.json
+          git diff --cached --quiet || (git commit -m "update bot state" && git push)
